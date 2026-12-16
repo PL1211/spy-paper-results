@@ -258,7 +258,7 @@
    &middot; <a href="./results.json">Results JSON</a></footer>
 </div>
 
-<script type="application/json" id="data">{"rows": [{"session_date": "2026-12-16", "signal_date": "2026-12-16", "action": "cash", "fill_status": "pending", "fill_price": "", "run_timestamp_utc": "2026-12-16T21:39:26.871995+00:00", "ai_equity": "100000.00", "ai_return_pct": "0.00", "ai_drawdown_pct": "0.00", "buyhold_equity": "100000.00", "buyhold_return_pct": "0.00", "buyhold_drawdown_pct": "0.00", "trend_equity": "100000.00", "trend_return_pct": "0.00", "trend_drawdown_pct": "0.00"}], "decisions": [{"bar_date": "2026-12-16", "action": "cash", "filled": false, "fill_date": null, "fill_price": null}], "status": "success", "methodology": {"simulated": true, "symbol": "SPY", "currency": "USD", "initial_equity": 100000, "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "input_sessions": 20, "targets": {"long": "100% SPY", "cash": "100% cash"}, "execution": "First eligible open after decision, recorded after session close", "cost_bps_per_position_change": 5, "dividends": false, "cash_interest": false, "trend": "Long if signal close exceeds trailing SMA20, otherwise cash", "drawdown": "Maximum peak-to-trough decline in closing equity, positive percent"}, "updated": "2026-12-16T21:56:22.042039+00:00"}</script>
+<script type="application/json" id="data">{"rows": [{"session_date": "2026-12-16", "signal_date": "2026-12-16", "action": "cash", "fill_status": "pending", "fill_price": "", "run_timestamp_utc": "2026-12-16T21:39:26.871995+00:00", "ai_equity": "100000.00", "ai_return_pct": "0.00", "ai_drawdown_pct": "0.00", "buyhold_equity": "100000.00", "buyhold_return_pct": "0.00", "buyhold_drawdown_pct": "0.00", "trend_equity": "100000.00", "trend_return_pct": "0.00", "trend_drawdown_pct": "0.00"}], "decisions": [{"bar_date": "2026-12-16", "action": "cash", "filled": false, "superseded": false, "fill_date": null, "fill_price": null}], "status": "success", "methodology": {"simulated": true, "symbol": "SPY", "currency": "USD", "initial_equity": 100000, "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "input_sessions": 20, "targets": {"long": "100% SPY", "cash": "100% cash"}, "execution": "First eligible open after decision, recorded after session close", "cost_bps_per_position_change": 5, "dividends": false, "cash_interest": false, "trend": "Long if signal close exceeds trailing SMA20, otherwise cash", "drawdown": "Maximum peak-to-trough decline in closing equity, positive percent"}, "updated": "2026-12-16T22:03:59.268550+00:00"}</script>
 
 <script>
 (function() {
@@ -325,6 +325,7 @@
   const decisions = (data.decisions || []).map(d => ({
     bar_date: d.bar_date,
     action: d.action,
+    superseded: d.superseded===true,
     filled: d.filled==='true' || d.filled===true,
     fill_date: d.fill_date,
     fill_price: num(d.fill_price)
@@ -605,7 +606,7 @@
       return `<tr>
         <td>${escapeHtml(fmtDate(d.bar_date))}</td>
         <td><span class="action-badge ${actionClass}">${escapeHtml(d.action)}</span></td>
-        <td>${isPending ? '<span class="status-dot pending"></span>Pending' : '<span class="status-dot filled"></span>Filled'}</td>
+        <td>${d.superseded ? 'Superseded' : isPending ? '<span class="status-dot pending"></span>Pending' : '<span class="status-dot filled"></span>Filled'}</td>
         <td>${d.filled?escapeHtml(fmtDate(d.fill_date)):'—'}</td>
         <td>${d.filled && d.fill_price!=null?fmtMoney(d.fill_price):'—'}</td>
       </tr>`;
