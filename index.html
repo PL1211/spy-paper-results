@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPY / Paper lab</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-muted: #4a4a4a;
+    --ink-faint: #888;
+    --paper: #faf9f6;
+    --paper-elev: #f3f1ec;
+    --teal: #0d6e6e;
+    --teal-light: #14a3a3;
+    --teal-faint: #e0f0f0;
+    --red: #b32d2d;
+    --green: #1a7a3d;
+    --rule: #ddd;
+    --focus: #0d6e6e;
+    --shadow: rgba(26,26,26,0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f0efe9;
+      --ink-muted: #b8b6b0;
+      --ink-faint: #8a8882;
+      --paper: #1a1a1a;
+      --paper-elev: #222;
+      --teal: #4de8e8;
+      --teal-light: #6df0f0;
+      --teal-faint: #0d3d3d;
+      --red: #f87a7a;
+      --green: #6fd68f;
+      --rule: #333;
+      --focus: #4de8e8;
+      --shadow: rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 14px; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .logo { width: 28px; height: 28px; flex-shrink: 0; }
+  .logo svg { width: 100%; height: 100%; display: block; }
+  .title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+  .subtitle { font-size: 0.8rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 4px; }
+  .header-meta { display: flex; align-items: center; gap: 16px; font-size: 0.8rem; color: var(--ink-muted); }
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-weight: 500; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .status-success { background: #e8f5ea; color: var(--green); }
+  .status-failure { background: #fdeaea; color: var(--red); }
+  .status-unknown { background: #f0efe9; color: var(--ink-muted); }
+  .status-in_progress { background: var(--teal-faint); color: var(--teal); }
+  @media (prefers-color-scheme: dark) {
+    .status-success { background: #1a3d24; color: var(--green); }
+    .status-failure { background: #3d1a1a; color: var(--red); }
+    .status-unknown { background: #2a2a2a; color: var(--ink-muted); }
+    .status-in_progress { background: #0d2a2a; color: var(--teal); }
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .kpi-grid { gap:8px } .kpi-value {font-size:1.1rem} .kpi-grid > * {padding:11px 8px} }
+  .kpi { background: var(--paper-elev); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; }
+  .kpi-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); margin-bottom: 4px; }
+  .kpi-value { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 0.75rem; color: var(--ink-muted); margin-top: 2px; }
+  .kpi-positive { color: var(--green); }
+  .kpi-negative { color: var(--red); }
+  .section { margin-bottom: 24px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .section-title { font-size: 0.9rem; font-weight: 600; letter-spacing: -0.01em; }
+  .section-actions { display: flex; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.75rem; font-weight: 500; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-elev); color: var(--ink); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+  .btn:hover { background: var(--teal-faint); border-color: var(--teal); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .btn-primary:hover { background: #0b5a5a; border-color: #0b5a5a; }
+  .chart-wrap { position: relative; background: var(--paper-elev); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .chart-svg { display: block; width: 100%; height: 360px; }
+  .chart-controls { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--rule); font-size: 0.75rem; color: var(--ink-muted); flex-wrap: wrap; }
+  .chart-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chart-controls select { padding: 4px 8px; font-size: 0.75rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); }
+  .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; }
+  .legend-swatch { width: 18px; height: 3px; border-radius: 2px; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 0.7rem; line-height: 1.4; box-shadow: 0 4px 16px var(--shadow); opacity: 0; transition: opacity 0.1s; z-index: 10; white-space: nowrap; }
+  .tooltip.visible { opacity: 1; }
+  .tooltip-row { display: flex; gap: 12px; }
+  .tooltip-label { color: #ccc; }
+  .tooltip-value { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { font-weight: 600; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); background: var(--paper-elev); position: sticky; top: 0; z-index: 1; }
+  tr:hover td { background: var(--teal-faint); }
+  .action-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .action-buy { background: #e8f5ea; color: var(--green); }
+  .action-sell { background: #fdeaea; color: var(--red); }
+  .action-hold { background: #f0efe9; color: var(--ink-muted); }
+  @media (prefers-color-scheme: dark) {
+    .action-buy { background: #1a3d24; color: var(--green); }
+    .action-sell { background: #3d1a1a; color: var(--red); }
+    .action-hold { background: #2a2a2a; color: var(--ink-muted); }
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; flex-shrink: 0; }
+  .status-dot.pending { background: var(--teal); box-shadow: 0 0 0 3px var(--teal-faint); animation: pulse 1.5s infinite; }
+  .status-dot.filled { background: var(--green); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .methodology { font-size: 0.75rem; color: var(--ink-muted); line-height: 1.6; padding: 14px 16px; background: var(--paper-elev); border: 1px solid var(--rule); border-radius: 8px; }
+  .methodology strong { color: var(--ink); }
+  .methodology ul { margin: 8px 0 0 18px; padding: 0; }
+  .methodology li { margin: 4px 0; }
+  .footer-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.7rem; color: var(--ink-faint); text-align: center; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  @media print {
+    .header-meta, .chart-controls, .section-actions, .footer-note, .btn { display: none !important; }
+    .page { padding: 0; max-width: none; }
+    .kpi-grid { grid-template-columns: repeat(4, 1fr) !important; }
+    .chart-svg { height: 300px; }
+    body { background: #fff; }
+    .chart-wrap, .kpi, .methodology { border-color: #ccc; break-inside: avoid; }
+    .page { margin: 0; }
+  }
+
+#comparison {background:var(--card); border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin-bottom:12px}
+#comparison h3{font-size:16px;margin:0 0 8px}
+#comparison p{font-size:13px;line-height:1.5;margin:6px 0 14px}
+#comparison div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--border);font-size:14px;font-variant-numeric:tabular-nums}
+#comparison b{color:var(--accent)}
+[hidden]{display:none!important}
+@media(max-width:550px){#comparison{padding:14px}#comparison div{font-size:12px}.section-header{flex-wrap:wrap}}
+@media(max-width:520px){.kpi-grid .kpi-value{font-size:1.1rem}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="28" height="28" rx="6" fill="currentColor" opacity="0.12"/>
+          <path d="M7 18L12 10L17 14L21 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">SPY / Paper lab</div>
+        <div class="subtitle">Performance Dashboard</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span id="runStatus" class="status-badge status-unknown">Unknown</span>
+      <span id="dataDate">—</span>
+      <span id="runTimestamp">—</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid" role="region" aria-label="Key metrics">
+    <article class="kpi">
+      <div class="kpi-label">Current Equity</div>
+      <div class="kpi-value" id="kpiEquity">—</div>
+      <div class="kpi-sub">AI strategy</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-label">Net P&L</div>
+      <div class="kpi-value" id="kpiPnl">—</div>
+      <div class="kpi-sub" id="kpiPnlPct">vs start</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-label">Benchmark Gap</div>
+      <div class="kpi-value" id="kpiGap">—</div>
+      <div class="kpi-sub">vs Buy &amp; Hold</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-label">Max Drawdown</div>
+      <div class="kpi-value" id="kpiDD">—</div>
+      <div class="kpi-sub" id="kpiDDLabel">AI strategy</div>
+    </article>
+  </div>
+
+  <section class="section" aria-labelledby="chartTitle">
+    <div class="section-head">
+      <h2 id="chartTitle" class="section-title">Equity Comparison</h2>
+      <div class="section-actions">
+        <button class="btn" id="btnPrint" title="Print dashboard (Ctrl+P)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5"></path><path d="M18 18h2a2 2 0 0 0 2-2v-5"></path><line x1="12" y1="9" x2="12" y2="15"></line></svg><span>Print</span></button>
+        <button class="btn btn-primary" id="btnExportCsv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span>Export CSV</span></button>
+      </div>
+    </div>
+    <div id="comparison"></div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="chartSvg" role="img" aria-label="Equity curves for AI strategy, Buy &amp; Hold, and Trend" focusable="false"></svg>
+      <div class="tooltip" id="chartTooltip" role="tooltip" aria-hidden="true"></div>
+      <div class="chart-controls">
+        <label><input type="checkbox" id="chkAI" checked> AI</label>
+        <label><input type="checkbox" id="chkBH" checked> Buy &amp; Hold</label>
+        <label><input type="checkbox" id="chkTrend" checked> Trend</label>
+        <span style="flex:1"></span>
+        <label>Range<select id="rangeSel">
+          <option value="all">All</option>
+          <option value="30">30D</option>
+          <option value="90">90D</option>
+          <option value="180">180D</option>
+          <option value="365">1Y</option>
+        </select></label>
+      </div>
+      <div class="chart-legend" id="chartLegend" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="signalsTitle">
+    <div class="section-head">
+      <h2 id="signalsTitle" class="section-title">Recent Signals</h2>
+    </div>
+    <div class="table-wrap">
+      <table id="signalsTable">
+        <thead>
+          <tr>
+            <th scope="col">Signal Date</th>
+            <th scope="col">Action</th>
+            <th scope="col">Status</th>
+            <th scope="col">Fill Date</th>
+            <th scope="col">Fill Price</th>
+          </tr>
+        </thead>
+        <tbody id="signalsBody"></tbody>
+      </table>
+    </div>
+    <p id="noSignals" class="visually-hidden">No signals available.</p>
+  </section>
+
+  <section class="section" aria-labelledby="methodTitle">
+    <h2 id="methodTitle" class="section-title" style="margin-bottom:10px">Methodology</h2>
+    <div class="methodology">
+      <p><strong>Strategy:</strong> Nemotron 3 Ultra Free, long SPY / cash only. Signal acted on at next eligible market open.</p>
+      <p><strong>Cost model:</strong> 5&nbsp;bp per position change (round-trip ≈ 10&nbsp;bp). No dividends, no interest on cash.</p>
+      <p><strong>Benchmarks:</strong> SPY above its 20-session moving average and Buy &amp; Hold SPY.</p>
+      <p><strong>Caveat:</strong> Early returns cannot establish a trading advantage.</p>
+    </div>
+  </section>
+
+  <footer class="footer-note" role="contentinfo">
+    Data updated <span id="footerUpdated">—</span> · Status: <span id="footerStatus">—</span> · Paper trading simulation only
+   &middot; <a href="./results.json">Results JSON</a></footer>
+</div>
+
+<script type="application/json" id="data">{"rows": [{"session_date": "2026-12-16", "signal_date": "2026-12-16", "action": "cash", "fill_status": "pending", "fill_price": "", "run_timestamp_utc": "2026-12-16T21:39:26.871995+00:00", "ai_equity": "100000.00", "ai_return_pct": "0.00", "ai_drawdown_pct": "0.00", "buyhold_equity": "100000.00", "buyhold_return_pct": "0.00", "buyhold_drawdown_pct": "0.00", "trend_equity": "100000.00", "trend_return_pct": "0.00", "trend_drawdown_pct": "0.00"}], "decisions": [{"bar_date": "2026-12-16", "action": "cash", "filled": false, "fill_date": null, "fill_price": null}], "status": "success", "methodology": {"simulated": true, "symbol": "SPY", "currency": "USD", "initial_equity": 100000, "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "input_sessions": 20, "targets": {"long": "100% SPY", "cash": "100% cash"}, "execution": "First eligible open after decision, recorded after session close", "cost_bps_per_position_change": 5, "dividends": false, "cash_interest": false, "trend": "Long if signal close exceeds trailing SMA20, otherwise cash", "drawdown": "Maximum peak-to-trough decline in closing equity, positive percent"}, "updated": "2026-12-16T21:56:22.042039+00:00"}</script>
+
+<script>
+(function() {
+  'use strict';
+
+  // --- Helpers ---
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const fmtNum = (n, dp=2) => n==null||isNaN(n)?'—':n.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+  const fmtPct = (n, dp=2) => n==null||isNaN(n)?'—':(n>=0?'+':'')+n.toFixed(dp)+'%';
+  const fmtMoney = (n) => n==null||isNaN(n)?'—':'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtDate = (iso) => {
+    if(!iso) return '—';
+    const d = new Date(iso);
+    if(isNaN(d)) return iso;
+    return d.toLocaleDateString('en-US',{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'});
+  };
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const setText = (el, text) => { if(el) el.textContent = text; };
+  const parseCSV = (str) => {
+    if(!str) return [];
+    const lines = str.trim().split(/\r?\n/);
+    if(lines.length<2) return [];
+    const headers = lines[0].split(',');
+    return lines.slice(1).map(line => {
+      const vals = line.split(',');
+      const obj = {};
+      headers.forEach((h,i)=>obj[h]=vals[i]);
+      return obj;
+    });
+  };
+  const parseISO = (s) => { if(!s) return null; const d=new Date(s+'Z'); return isNaN(d)?null:d; };
+  const num = (v) => v===''||v==null?null:Number(v);
+
+  // --- Load data ---
+  let data = {rows:[], decisions:[], updated:null, status:'unknown'};
+  try {
+    const raw = $('#data')?.textContent?.trim();
+    if(raw.startsWith('{')) {
+      data = JSON.parse(raw);
+    }
+  } catch(e) {
+    console.error('Data parse error:', e);
+  }
+
+  const rows = (data.rows || []).map(r => ({
+    session_date: r.session_date,
+    signal_date: r.signal_date,
+    action: r.action,
+    fill_status: r.fill_status,
+    fill_price: num(r.fill_price),
+    ai_equity: num(r.ai_equity),
+    buyhold_equity: num(r.buyhold_equity),
+    trend_equity: num(r.trend_equity),
+    ai_return_pct: num(r.ai_return_pct),
+    buyhold_return_pct: num(r.buyhold_return_pct),
+    trend_return_pct: num(r.trend_return_pct),
+    ai_drawdown_pct: num(r.ai_drawdown_pct),
+    buyhold_drawdown_pct: num(r.buyhold_drawdown_pct),
+    trend_drawdown_pct: num(r.trend_drawdown_pct),
+    run_timestamp_utc: r.run_timestamp_utc
+  })).sort((a,b)=> (a.session_date||'').localeCompare(b.session_date||''));
+
+  const decisions = (data.decisions || []).map(d => ({
+    bar_date: d.bar_date,
+    action: d.action,
+    filled: d.filled==='true' || d.filled===true,
+    fill_date: d.fill_date,
+    fill_price: num(d.fill_price)
+  })).sort((a,b)=> (a.bar_date||'').localeCompare(b.bar_date||''));
+
+  const status = data.status || 'unknown';
+  const updated = data.updated;
+
+  // --- Header meta ---
+  const statusEl = $('#runStatus');
+  const statusClass = {'success':'status-success','failure':'status-failure','unknown':'status-unknown','in_progress':'status-in_progress'}[status] || 'status-unknown';
+  statusEl.className = 'status-badge '+statusClass;
+  statusEl.textContent = status.replace('_',' ');
+  setText($('#dataDate'), rows.length? fmtDate(rows[rows.length-1].session_date) : '—');
+  setText($('#runTimestamp'), updated? new Date(updated).toISOString().slice(0,16).replace('T',' ')+' UTC' : '—');
+  setText($('#footerUpdated'), updated? new Date(updated).toISOString().slice(0,16).replace('T',' ')+' UTC' : '—');
+  setText($('#footerStatus'), status.replace('_',' '));
+
+  // --- KPIs ---
+  const last = rows[rows.length-1];
+  const held=decisions.filter(d=>d.filled).at(-1)?.action==='long'?'Long SPY':'Cash';
+  const box=$('#comparison');
+  const title=document.createElement('h3');
+  title.textContent='Position: '+held+' \u00b7 '+rows.length+' recorded session'+(rows.length===1?'':'s');
+  box.append(title);
+  const note=document.createElement('p');
+  note.textContent=rows.length===1?'All three portfolios start at the same value. The chart appears after the next recorded session.':'Closing equity and cumulative return since inception.';
+  box.append(note);
+  for (const [name,key] of [['AI strategy','ai'],['Buy & Hold','buyhold'],['SMA20 trend','trend']]) {
+    const line=document.createElement('div'), val=document.createElement('b');
+    val.textContent=fmtMoney(last[key+'_equity'])+'   \u00b7   '+fmtPct(last[key+'_return_pct']);
+    line.append(name,val); box.append(line);
+  }
+  $('.chart-wrap').hidden=rows.length<2;
+  const first = rows[0];
+  const startEquity = 100000; // baseline assumption if no data
+
+  if(last) {
+    setText($('#kpiEquity'), fmtMoney(last.ai_equity));
+    const pnl = last.ai_equity - startEquity;
+    const pnlPct = startEquity ? (pnl/startEquity*100) : 0;
+    $('#kpiPnl').textContent = fmtMoney(pnl);
+    $('#kpiPnl').className = 'kpi-value '+(pnl>=0?'kpi-positive':'kpi-negative');
+    $('#kpiPnlPct').textContent = fmtPct(pnlPct)+' vs start';
+    $('#kpiPnlPct').className = 'kpi-sub '+(pnl>=0?'kpi-positive':'kpi-negative');
+
+    const gap = (last.ai_return_pct ?? 0) - (last.buyhold_return_pct ?? 0);
+    $('#kpiGap').textContent = fmtPct(gap).replace('%',' pp');
+    $('#kpiGap').className = 'kpi-value '+(gap>=0?'kpi-positive':'kpi-negative');
+
+    const dd = last.ai_drawdown_pct ?? 0;
+    $('#kpiDD').textContent = dd.toFixed(2)+'%';
+    $('#kpiDD').className = dd ? 'kpi-value kpi-negative' : 'kpi-value';
+    $('#kpiDDLabel').textContent = 'AI strategy';
+  } else {
+    // One-row initial state: show baseline
+    setText($('#kpiEquity'), fmtMoney(startEquity));
+    setText($('#kpiPnl'), '$0.00');
+    $('#kpiPnl').className = 'kpi-value';
+    setText($('#kpiPnlPct'), '0.00% vs start');
+    setText($('#kpiGap'), '0.00pp');
+    $('#kpiGap').className = 'kpi-value';
+    setText($('#kpiDD'), '0.00%');
+    $('#kpiDD').className = 'kpi-value';
+  }
+
+  // --- Chart ---
+  const svg = $('#chartSvg');
+  const tooltip = $('#chartTooltip');
+  const legendEl = $('#chartLegend');
+  const chkAI = $('#chkAI'), chkBH = $('#chkBH'), chkTrend = $('#chkTrend');
+  const rangeSel = $('#rangeSel');
+
+  const seriesDefs = [
+    {key:'ai_equity', label:'AI Strategy', stroke:'var(--teal)', dash:'none', show:chkAI},
+    {key:'buyhold_equity', label:'Buy & Hold', stroke:'#888', dash:'4,4', show:chkBH},
+    {key:'trend_equity', label:'Trend (SMA20)', stroke:'#666', dash:'2,2', show:chkTrend}
+  ];
+
+  function buildLegend() {
+    legendEl.innerHTML = '';
+    seriesDefs.forEach(s => {
+      if(!s.show.checked) return;
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-swatch';
+      swatch.style.background = getComputedStyle(document.documentElement).getPropertyValue(s.stroke.replace('var(','').replace(')','').trim()) || s.stroke;
+      item.appendChild(swatch);
+      item.appendChild(document.createTextNode(s.label));
+      legendEl.appendChild(item);
+    });
+  }
+
+  function getVisibleRows() {
+    const range = rangeSel.value;
+    if(range === 'all' || rows.length===0) return rows;
+    const days = parseInt(range,10);
+    const cutoff = new Date(last.session_date);
+    cutoff.setDate(cutoff.getDate()-days);
+    const cutoffStr = cutoff.toISOString().split('T')[0];
+    return rows.filter(r => (r.session_date||'') >= cutoffStr);
+  }
+
+  function drawChart() {
+    if(rows.length<2) return;
+    const visRows = getVisibleRows();
+    if(visRows.length===1) { svg.textContent=''; return; }
+    if(!visRows.length) {
+      svg.innerHTML = '';
+      tooltip.classList.remove('visible');
+      buildLegend();
+      return;
+    }
+
+    if(!seriesDefs.some(s=>s.show.checked)) chkAI.checked=true;
+    const series = seriesDefs.filter(s => s.show.checked);
+    const allValues = [];
+    series.forEach(s => {
+      visRows.forEach(r => { const v = r[s.key]; if(v!=null) allValues.push(v); });
+    });
+    const minVal = Math.min(...allValues);
+    const maxVal = Math.max(...allValues);
+    const padding = (maxVal-minVal)*0.08 || 1;
+
+    const w = svg.clientWidth || 900;
+    const h = 360;
+    const padL = 100, padR = 20, padT = 16, padB = 36;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const xScale = (i) => padL + (i/(Math.max(1,visRows.length-1)))*plotW;
+    const yScale = (v) => padT + plotH - ((v - (minVal-padding))/(maxVal-minVal+2*padding))*plotH;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const style = document.createElementNS(ns,'style');
+    style.textContent = `
+      .grid line{stroke:var(--rule);stroke-width:0.5}
+      .axis line,.axis path{stroke:var(--ink-muted);stroke-width:1}
+      .axis text{fill:var(--ink-muted);font-size:11px;font-family:inherit}
+      .line{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+      .dot{fill:var(--paper);stroke-width:2}
+      .hover-line{stroke:var(--ink-muted);stroke-width:1;stroke-dasharray:4,4;pointer-events:none}
+    `;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.appendChild(style);
+
+    // Grid
+    const gridG = document.createElementNS(ns,'g');
+    gridG.classList.add('grid');
+    const yTicks = 5;
+    for(let i=0;i<=yTicks;i++) {
+      const y = padT + (i/yTicks)*plotH;
+      const line = document.createElementNS(ns,'line');
+      line.setAttribute('x1',padL); line.setAttribute('x2',w-padR); line.setAttribute('y1',y); line.setAttribute('y2',y);
+      gridG.appendChild(line);
+      const val = maxVal+padding - (i/yTicks)*(maxVal-minVal+2*padding);
+      const text = document.createElementNS(ns,'text');
+      text.setAttribute('x',padL-8); text.setAttribute('y',y+4); text.setAttribute('text-anchor','end'); text.textContent = fmtMoney(val);
+      gridG.appendChild(text);
+    }
+    svg.appendChild(gridG);
+    for(const i of [0, visRows.length-1]){
+      const label=document.createElementNS(svg.namespaceURI,'text');
+      label.setAttribute('x', xScale(i)); label.setAttribute('y',h-9);
+      label.setAttribute('text-anchor',i?'end':'start');
+      label.setAttribute('fill','currentColor');label.setAttribute('font-size','12');
+      label.textContent=fmtDate(visRows[i].session_date); svg.appendChild(label);
+    }
+
+    // Lines
+    series.forEach(s => {
+      const path = document.createElementNS(ns,'path');
+      path.classList.add('line');
+      path.style.stroke = getComputedStyle(document.documentElement).getPropertyValue(s.stroke.replace('var(','').replace(')','').trim()) || s.stroke;
+      path.style.strokeDasharray = s.dash;
+      let d = '';
+      visRows.forEach((r,i) => {
+        const v = r[s.key];
+        if(v!=null) {
+          const x = xScale(i), y = yScale(v);
+          d += (d?'L':'M')+`${x} ${y}`;
+        }
+      });
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+
+    // Hover layer
+    const hoverG = document.createElementNS(ns,'g');
+    const hoverLine = document.createElementNS(ns,'line');
+    hoverLine.classList.add('hover-line'); hoverLine.style.display='none';
+    hoverLine.setAttribute('y1',padT); hoverLine.setAttribute('y2',h-padB);
+    hoverG.appendChild(hoverLine);
+    series.forEach((s,si) => {
+      visRows.forEach((r,i) => {
+        const v = r[s.key];
+        if(v==null) return;
+        const x = xScale(i), y = yScale(v);
+        const circle = document.createElementNS(ns,'circle');
+        circle.classList.add('dot');
+        circle.setAttribute('cx',x); circle.setAttribute('cy',y); circle.setAttribute('r',4);
+        circle.style.stroke = getComputedStyle(document.documentElement).getPropertyValue(s.stroke.replace('var(','').replace(')','').trim()) || s.stroke;
+        circle.style.display = 'none';
+        circle.dataset.series = si;
+        circle.dataset.index = i;
+        circle.dataset.date = r.session_date;
+        circle.dataset.value = v;
+        hoverG.appendChild(circle);
+      });
+    });
+    svg.appendChild(hoverG);
+
+    // Hover interaction
+    const rect = document.createElementNS(ns,'rect');
+    rect.setAttribute('x',padL); rect.setAttribute('y',padT); rect.setAttribute('width',plotW); rect.setAttribute('height',plotH);
+    rect.setAttribute('fill','transparent');
+    rect.style.cursor = 'crosshair';
+    svg.insertBefore(rect, svg.firstChild);
+
+    let currentIndex = -1;
+    function showTooltip(index, clientX, clientY) {
+      if(index<0 || index>=visRows.length) { tooltip.classList.remove('visible'); return; }
+      const r = visRows[index];
+      const lines = [];
+      lines.push(`<div class="tooltip-row"><span class="tooltip-label">${fmtDate(r.session_date)}</span></div>`);
+      series.forEach((s,si) => {
+        const v = r[s.key];
+        if(v!=null) {
+          const color = getComputedStyle(document.documentElement).getPropertyValue(s.stroke.replace('var(','').replace(')','').trim()) || s.stroke;
+          lines.push(`<div class="tooltip-row" style="color:${color}"><span class="tooltip-label">${s.label}</span><span class="tooltip-value">${fmtMoney(v)}</span></div>`);
+        }
+      });
+      tooltip.innerHTML = lines.join('');
+      tooltip.classList.add('visible');
+      const tipW = tooltip.offsetWidth, tipH = tooltip.offsetHeight;
+      let left = clientX + 12, top = clientY - tipH - 12;
+      if(left + tipW > window.innerWidth) left = clientX - tipW - 12;
+      if(top < 0) top = clientY + 12;
+      tooltip.style.left = left+'px';
+      tooltip.style.top = top+'px';
+      // Show dots
+      $$('.dot', hoverG).forEach(c => { c.style.display = parseInt(c.dataset.index)===index?'block':'none'; });
+      hoverLine.style.display=''; hoverLine.setAttribute('x1', xScale(index)); hoverLine.setAttribute('x2', xScale(index));
+    }
+    function hideTooltip() { hoverLine.style.display="none"; tooltip.classList.remove('visible'); $$('.dot', hoverG).forEach(c=>c.style.display='none'); }
+
+    rect.addEventListener('mousemove', e => {
+      const r = svg.getBoundingClientRect();
+      const relX = e.clientX - r.left - padL;
+      if(relX < 0 || relX > plotW) { hideTooltip(); currentIndex=-1; return; }
+      const idx = Math.round(relX / plotW * (visRows.length-1));
+      if(idx !== currentIndex) { currentIndex = idx; showTooltip(idx, e.clientX, e.clientY); }
+    });
+    rect.addEventListener('mouseleave', () => { hideTooltip(); currentIndex=-1; });
+    rect.addEventListener('touchstart', e => { e.preventDefault(); const t=e.touches[0]; const r=svg.getBoundingClientRect(); const relX=t.clientX-r.left-padL; if(relX>=0&&relX<=plotW){currentIndex=Math.round(relX/plotW*(visRows.length-1));showTooltip(currentIndex,t.clientX,t.clientY);} }, {passive:false});
+    rect.addEventListener('touchmove', e => { e.preventDefault(); const t=e.touches[0]; const r=svg.getBoundingClientRect(); const relX=t.clientX-r.left-padL; if(relX>=0&&relX<=plotW){currentIndex=Math.round(relX/plotW*(visRows.length-1));showTooltip(currentIndex,t.clientX,t.clientY);} }, {passive:false});
+    window.addEventListener('touchend', () => { setTimeout(()=>{hideTooltip();currentIndex=-1;},1000); });
+
+    buildLegend();
+  }
+
+  [chkAI,chkBH,chkTrend,rangeSel].forEach(el => el.addEventListener('change', drawChart));
+  window.addEventListener('resize', drawChart);
+  drawChart();
+
+  // --- Signals Table ---
+  const tbody = $('#signalsBody');
+  const noSignals = $('#noSignals');
+  function renderSignals() {
+    if(!decisions.length) { noSignals.classList.remove('visually-hidden'); return; }
+    noSignals.classList.add('visually-hidden');
+    const recent = decisions.slice(-20).reverse();
+    tbody.innerHTML = recent.map(d => {
+      const isPending = !d.filled;
+      const actionClass = {'BUY':'action-buy','SELL':'action-sell','HOLD':'action-hold'}[d.action] || 'action-hold';
+      return `<tr>
+        <td>${escapeHtml(fmtDate(d.bar_date))}</td>
+        <td><span class="action-badge ${actionClass}">${escapeHtml(d.action)}</span></td>
+        <td>${isPending ? '<span class="status-dot pending"></span>Pending' : '<span class="status-dot filled"></span>Filled'}</td>
+        <td>${d.filled?escapeHtml(fmtDate(d.fill_date)):'—'}</td>
+        <td>${d.filled && d.fill_price!=null?fmtMoney(d.fill_price):'—'}</td>
+      </tr>`;
+    }).join('');
+  }
+  renderSignals();
+
+  // --- Print / Export ---
+  $('#btnPrint').addEventListener('click', () => window.print());
+  $('#btnExportCsv').addEventListener('click', () => {
+    if(!rows.length) return;
+    const headers = ['session_date','signal_date','action','fill_status','fill_price','ai_equity','buyhold_equity','trend_equity','ai_return_pct','buyhold_return_pct','trend_return_pct','ai_drawdown_pct','buyhold_drawdown_pct','trend_drawdown_pct','run_timestamp_utc'];
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h=>r[h]??'').join(','))].join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'paper_lab_'+(new Date().toISOString().split('T')[0])+'.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+})();
+</script>
+</body>
+</html>
